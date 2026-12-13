@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="vi"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Tính pace, cân split và lưu kế hoạch chạy bộ cá nhân.">
+  <title>Race Pace · Lập kế hoạch chạy bộ</title>
+  <style>
+:root {
+  --paper: #f4f5ef;
+  --panel: #fff;
+  --ink: #17291f;
+  --muted: #526359;
+  --line: #dce4db;
+  --forest: #164435;
+  --accent: #dcf792;
+  --error: #9f3424;
+  --success: #176042;
+  font-family: "Aptos", "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #437c43; outline-offset: 3px; }
+.shell { width: min(1440px, calc(100% - 80px)); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-content { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -.04em; }
+.brand-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--forest); display: flex; align-items: center; justify-content: center; gap: 3px; transform: rotate(-7deg); }
+.brand-mark i { height: 11px; width: 2px; transform: skew(-24deg); background: var(--accent); border-radius: 2px; }
+.brand-mark i:nth-child(2) { height: 16px; }
+.brand-mark i:nth-child(3) { height: 21px; }
+.header-actions, .summary-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.local { font-size: 12px; color: var(--muted); }
+.local::before { content: ""; display: inline-block; width: 7px; height: 7px; background: #61934a; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.button { min-height: 38px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; }
+.button:hover:not(:disabled) { background: #eaf1e9; }
+.button.primary { background: var(--forest); border-color: var(--forest); color: white; }
+.button.primary:hover:not(:disabled) { background: #256448; }
+.download span { margin-left: 5px; }
+.hero { margin: 25px 0 20px; display: grid; grid-template-columns: 1fr minmax(310px, .54fr); min-height: 236px; border-radius: 20px; overflow: hidden; color: white; background: #143b2f; background-image: repeating-linear-gradient(115deg, transparent 0 42px, #dbf7920e 43px 44px, transparent 45px 64px); }
+.hero-content { padding: 30px clamp(26px, 5vw, 60px); }
+.event { color: var(--accent); font-weight: 750; letter-spacing: .035em; font-size: 13px; margin: 0 0 10px; }
+h1 { margin: 0; letter-spacing: -.055em; font-size: clamp(39px, 4.4vw, 64px); line-height: .99; }
+.hero-note { margin: 15px 0 0; color: #d9e8dd; font-size: 14px; line-height: 1.55; }
+.hero-readout { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 25px 32px; margin: 20px; border: 1px solid #ffffff38; border-radius: 14px; background: #09281fd9; }
+.hero-label { color: #e2ebdf; font-size: 13px; font-weight: 650; }
+.hero-value { color: var(--accent); display: flex; gap: 7px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.hero-value strong { font-size: clamp(62px, 7.8vw, 106px); letter-spacing: -.085em; line-height: 1.07; }
+.hero-value span { font-size: 18px; color: #c8ddb4; }
+.hero-meta { display: flex; gap: 8px 16px; flex-wrap: wrap; color: #d9e8dd; font-size: 13px; margin-top: 7px; }
+.hero-meta b { color: white; }
+.workspace { display: grid; grid-template-columns: minmax(283px, .32fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+.panel, .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
+.config { padding: 19px; }
+h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.026em; margin: 0; }
+.config-head { margin-bottom: 14px; }
+.choice { display: flex; gap: 3px; background: #edf2eb; padding: 3px; border-radius: 9px; }
+.choice button { flex: 1; min-height: 34px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #495c50; font-size: 12px; font-weight: 750; padding: 4px 7px; white-space: nowrap; }
+.choice button:hover { background: #e2ebe0; }
+.choice button[aria-pressed="true"] { background: var(--panel); border-color: #d1e0d2; color: #153b2e; box-shadow: 0 1px 2px #153b2e11; }
+form { margin-top: 17px; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field-grid label { display: flex; flex-direction: column; row-gap: 4px; }
+.field-grid label input { margin-top: auto; }
+label { display: block; color: #354a3b; font-weight: 700; font-size: 12px; line-height: 1.38; }
+label small { color: var(--muted); font-size: 11px; font-weight: 500; white-space: nowrap; }
+input { width: 100%; padding: 7px 9px; color: var(--ink); background: #f9fbf8; border: 1px solid #cfdacd; border-radius: 7px; min-height: 38px; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 14px; }
+label input { margin-top: 5px; }
+input::placeholder { color: #65756b; font-weight: 450; }
+input[aria-invalid="true"] { border-color: var(--error); background: #fff5ef; }
+fieldset { border: 0; margin: 19px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: 13px; font-weight: 800; margin: 0 0 6px; }
+.field-help { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+fieldset > .field-help { margin-bottom: 8px; }
+.capacity-label { margin: 0 0 4px; }
+.capacity-help { margin-bottom: 9px !important; }
+.guide { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 13px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.guide summary { cursor: pointer; color: var(--ink); font-weight: 700; }
+.guide p { margin: 8px 0 0; }
+.warning { margin: 9px 0 0; border-left: 3px solid #a0412b; padding: 7px 9px; background: #fff4ec; color: var(--error); font-size: 13px; line-height: 1.5; }
+.warning.notice { border-color: #44835e; background: #edf6e8; color: var(--success); }
+.results { min-width: 0; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.metric { min-height: 99px; padding: 12px 14px; }
+.metric.goal { background: #eef7d9; border-color: #deebbd; }
+.metric span, .finish span { display: block; color: #455d4d; font-size: 12px; font-weight: 700; }
+.metric strong, .finish strong { display: block; margin-top: 3px; font-size: 27px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.05em; white-space: nowrap; }
+.metric small, .finish small { display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.strategy { min-width: 0; padding: 17px; container: splits / inline-size; }
+.strategy-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.strategies button { min-width: 60px; }
+.strategies .recommended::after { content: ""; display: inline-block; margin-left: 4px; width: 5px; height: 5px; background: #587d34; border-radius: 50%; vertical-align: 2px; }
+.recommendation { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.recommendation.caution { color: #89481c; }
+.profile { display: flex; gap: 2px; min-width: 0; height: 41px; margin: 10px 0 9px; align-items: end; }
+.profile div { border-radius: 4px 4px 0 0; min-width: 0; background: #d4e8b0; border-top: 2px solid #467446; }
+.profile div.fast { background: #cce7d1; border-color: #235e45; }
+.profile div.over { background: #f3d1bd; border-color: #9f3424; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 690px; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { color: #43574a; background: #eef3ed; font-weight: 750; font-size: 11px; white-space: nowrap; padding: 8px 7px; }
+td { border-bottom: 1px solid #e7ece7; white-space: nowrap; padding: 5px 7px; }
+td:first-child { font-weight: 750; }
+td:last-child { color: #4c5e51; font-size: 11px; }
+td input { width: 62px; min-height: 32px; padding: 4px 6px; }
+td input.over { color: var(--error); border-color: #e0ab9b; background: #fff6f0; }
+.below-table { margin-top: 8px; }
+.scroll-hint { display: none; }
+@container splits (width < 690px) { .scroll-hint { display: inline; } }
+.finish { margin-top: 12px; background: #f2f6ef; border-radius: 9px; padding: 10px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.finish strong { font-size: 23px; }
+.finish .good { color: var(--success); }
+.finish .late { color: var(--error); }
+.plan-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+.summary-panel { margin: 18px 0 32px; padding: 17px; }
+.summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.summary-head p { margin-top: 3px; }
+#clipboard-status { color: var(--success); font-size: 12px; }
+#clipboard-status:empty { display: none; }
+textarea { display: block; width: 100%; min-height: 185px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: #f8faf7; color: #354a3b; padding: 10px 12px; font: 12px/1.55 ui-monospace, "Cascadia Mono", monospace; }
+@media (max-width: 1090px) {
+  .shell { width: calc(100% - 36px); }
+  .workspace { gap: 12px; }
+  .strategy-head { flex-wrap: wrap; }
+}
+@media (max-width: 790px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .hero { grid-template-columns: 1fr minmax(210px, .7fr); }
+  .hero-readout { padding: 13px 16px; margin: 10px; }
+  .hero-content { padding-inline: 22px; }
+  .hero-value strong { font-size: clamp(56px, 12vw, 80px); }
+}
+@media (max-width: 480px) {
+  .shell { width: calc(100% - 22px); }
+  .header-content { min-height: 56px; }
+  .local { display: none; }
+  .hero { margin-top: 12px; grid-template-columns: minmax(0, 1fr); border-radius: 13px; }
+  .hero-content { padding: 18px 17px 4px; }
+  h1 br { display: none; }
+  .hero-note { margin-top: 8px; }
+  .hero-readout { margin: 8px; }
+  .hero-value strong { font-size: 60px; }
+  .metrics { gap: 5px; margin-bottom: 9px; }
+  .metric { min-height: 94px; padding: 7px 6px; }
+  .metric strong { font-size: 20px; }
+  .metric span, .finish span { font-size: 11px; }
+  .finish strong { font-size: 17px; }
+  .config, .strategy, .summary-panel { padding: 12px; }
+  .summary-head { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-content">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Race Pace</a>
+      <div class="header-actions"><span class="local" id="storage-status">Lưu trên trình duyệt</span><button type="button" class="button download" id="download">Tải bản offline <span aria-hidden="true">↓</span></button></div>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-content">
+        <p class="event">Techcombank Marathon HCMC 2026</p>
+        <h1 id="title">Lập kế hoạch<br> chạy đua</h1>
+        <p class="hero-note">Tính pace theo cự ly bạn dự kiến chạy và thời gian hao hụt trên đường đua.</p>
+      </div>
+      <div class="hero-readout">
+        <span class="hero-label">Pace mục tiêu khi chạy</span>
+        <div class="hero-value"><strong id="hero-pace">—</strong><span>/km</span></div>
+        <div class="hero-meta" id="hero-meta"></div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="panel config" aria-labelledby="config-title">
+        <div class="config-head"><h2 id="config-title">Thông số cuộc đua</h2></div>
+        <div class="choice distances" id="distances" role="group" aria-label="Cự ly"></div>
+        <form id="settings" novalidate="">
+          <div class="field-grid">
+            <label for="target">Target về đích <small>giờ:phút:giây</small><input id="target" data-field="target" placeholder="4:00:00" autocomplete="off"></label>
+            <label for="distance">Cự ly dự kiến <small>km</small><input id="distance" data-field="distance" inputmode="decimal" placeholder="42,6" autocomplete="off"></label>
+          </div>
+          <fieldset>
+            <legend>Thời gian hao hụt</legend>
+            <p class="field-help">Nhập phút (1,5) hoặc phút:giây (1:30).</p>
+            <div class="field-grid three">
+              <label for="water">Nước/sự cố<input id="water" data-loss="0" placeholder="0:00" autocomplete="off"></label>
+              <label for="hill">Dốc<input id="hill" data-loss="1" placeholder="0:00" autocomplete="off"></label>
+              <label for="crowd">Đường đông<input id="crowd" data-loss="2" placeholder="0:00" autocomplete="off"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Thể lực và điều kiện</legend>
+            <label for="capacity" class="capacity-label">Sức hiện tại
+              <input id="capacity" data-field="capacity" placeholder="Thời gian tốt nhất · tùy chọn" autocomplete="off" aria-describedby="capacity-help">
+            </label>
+            <p class="field-help capacity-help" id="capacity-help">Ước tính cho cùng cự ly và điều kiện.</p>
+            <div class="field-grid">
+              <label for="temperature">Nhiệt độ <small>°C</small><input id="temperature" data-global="temperature" inputmode="decimal" autocomplete="off"></label>
+              <label for="start">Giờ xuất phát<input id="start" data-global="start" type="time"></label>
+            </div>
+          </fieldset>
+          <div id="settings-error" class="warning" role="status" hidden=""></div>
+        </form>
+        <details class="guide">
+          <summary>Cách đọc kế hoạch</summary>
+          <p>Pace càng nhỏ thì tốc độ càng cao. Phần hao hụt gồm thời gian bạn ước tính mất thêm do nước, dốc và đường đông. Giờ qua mốc giả định phần này được phân bổ theo cự ly đã chạy.</p>
+          <p>Các cự ly preset là số dùng để lập kế hoạch. Bạn có thể sửa chúng theo đường chạy dự kiến. Gợi ý chiến thuật dùng ngưỡng dư địa 2,5% và mốc nhiệt độ 18 °C của công cụ mẫu.</p>
+        </details>
+      </aside>
+
+      <div class="results">
+        <section class="metrics" aria-label="Ba bước tính pace">
+          <div class="metric"><span>Pace tính cả hao hụt</span><strong id="race-pace">—</strong><small id="race-formula"></small></div>
+          <div class="metric"><span>Hao hụt mỗi km</span><strong id="loss-pace">—</strong><small id="loss-formula"></small></div>
+          <div class="metric goal"><span>Pace mục tiêu khi chạy</span><strong id="moving-pace">—</strong><small id="moving-formula"></small></div>
+        </section>
+
+        <section class="panel strategy" aria-labelledby="strategy-title">
+          <div class="strategy-head">
+            <div><h2 id="strategy-title">Chiến thuật &amp; split</h2><p id="recommendation" class="recommendation"></p></div>
+            <div class="choice strategies" id="strategies" role="group" aria-label="Chiến thuật split"></div>
+          </div>
+          <div class="profile" id="profile" aria-hidden="true"></div>
+
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng split, có thể cuộn ngang">
+            <table>
+              <thead><tr>
+                <th scope="col">Mốc km</th><th scope="col">Dài (km)</th><th scope="col">Pace /km</th>
+                <th scope="col">Thời gian</th><th scope="col">Cộng dồn</th>
+                <th scope="col">Giờ qua mốc</th><th scope="col">Ghi chú</th>
+              </tr></thead>
+              <tbody id="segments"></tbody>
+            </table>
+          </div>
+          <div class="below-table">
+            <p class="field-help">Sửa km và pace từng đoạn. Đoạn cuối tự nhận phần cự ly còn lại.<span class="scroll-hint"> Cuộn ngang để xem các cột còn lại.</span></p>
+            <div class="warning" id="plan-message" role="status" hidden=""></div>
+          </div>
+
+          <div class="finish">
+            <div><span>Dự kiến về đích</span><strong id="finish-time">—</strong><small id="finish-detail"></small></div>
+            <div><span>So với target</span><strong id="difference">—</strong><small id="finish-status"></small></div>
+            <div><span>Pace cả kế hoạch</span><strong id="plan-pace">—</strong><small id="plan-distance"></small></div>
+          </div>
+          <div class="plan-actions">
+            <button type="button" class="button primary" id="fit">Cân lại cho khớp target</button>
+            <button type="button" class="button" id="reset">Về split gợi ý</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel summary-panel" aria-labelledby="summary-title">
+      <div class="summary-head">
+        <div><h2 id="summary-title">Tóm tắt kế hoạch</h2><p class="field-help">Sao chép để lưu hoặc dán vào form.</p></div>
+        <div class="summary-actions"><span id="clipboard-status" role="status"></span><button type="button" class="button primary" id="copy">Sao chép tóm tắt</button></div>
+      </div>
+      <textarea id="summary" readonly="" aria-label="Nội dung tóm tắt"></textarea>
+    </section>
+  </main>
+  <script>
+"use strict";
+
+const RACE = "Techcombank Marathon HCMC 2026";
+const STRATEGIES = { positive: "Positive", even: "Even", negative: "Negative" };
+const PRESETS = {
+  fm: {
+    name: "Marathon", target: "4:00:00", distance: "42,6", losses: ["2:00", "0:40", "0:30"],
+    anchors: { positive: [4, 20, 30, 38], even: [5, 10, 15, 20, 25, 30, 35, 40], negative: [4, 24, 36] },
+  },
+  hm: {
+    name: "Half Marathon", target: "2:00:00", distance: "21,3", losses: ["1:00", "0:20", "0:15"],
+    anchors: { positive: [2, 10, 15, 19], even: [5, 10, 15, 20], negative: [2, 12, 18] },
+  },
+  ten: {
+    name: "10 km", target: "0:55:00", distance: "10,1", losses: ["0:30", "0:10", "0:15"],
+    anchors: { positive: [1, 5, 7, 9], even: [2, 4, 6, 8], negative: [1, 5, 8] },
+  },
+};
+const PACING = {
+  positive: { offsets: [12, -3, 2, 7, 7], notes: ["Khởi động thận trọng", "Vào nhịp, giữ pace", "Giữ nhịp ổn định", "Giảm nhẹ nếu cần", "Giữ sức về đích"] },
+  negative: { offsets: [12, 0, -5, -13], notes: ["Khởi động thận trọng", "Về pace mục tiêu", "Tăng dần tốc độ", "Tăng tốc nếu còn sức"] },
+};
+
+const numberFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+const pad = value => String(value).padStart(2, "0");
+const km = meters => numberFormat.format(meters / 1000);
+
+function duration(seconds) {
+  const total = Math.round(seconds);
+  return [Math.floor(total / 3600), pad(Math.floor(total / 60) % 60), pad(total % 60)].join(":");
+}
+
+function minutes(seconds) {
+  const total = Math.floor(seconds);
+  return Math.floor(total / 60) + ":" + pad(total % 60);
+}
+
+function displayDelta(milliseconds) {
+  const seconds = Math.abs(milliseconds) / 1000;
+  if (seconds < 1) return numberFormat.format(seconds) + " giây";
+  const rounded = Math.round(seconds);
+  return rounded >= 3600 ? duration(rounded) : pad(Math.floor(rounded / 60)) + ":" + pad(rounded % 60);
+}
+
+function decimal(value, decimals) {
+  const [whole, fraction = ""] = value.trim().replace(",", ".").split(".");
+  const pattern = new RegExp("^\\d+(?:[.,]\\d{1," + decimals + "})?$");
+  if (!pattern.test(value.trim())) return null;
+  const scaled = Number(whole) * 10 ** decimals + Number(fraction.padEnd(decimals, "0"));
+  return Number.isSafeInteger(scaled) ? scaled : null;
+}
+
+function raceSeconds(value) {
+  const fields = value.trim().split(":");
+  if (fields.length === 2 && /^\d{1,5}$/.test(fields[0]) && /^[0-5]\d$/.test(fields[1])) {
+    return Number(fields[0]) * 60 + Number(fields[1]);
+  }
+  if (fields.length === 3 && /^\d{1,3}$/.test(fields[0]) && /^[0-5]?\d$/.test(fields[1]) && /^[0-5]\d$/.test(fields[2])) {
+    return Number(fields[0]) * 3600 + Number(fields[1]) * 60 + Number(fields[2]);
+  }
+  return null;
+}
+
+function lossSeconds(value) {
+  if (!value.trim()) return 0;
+  if (value.includes(":")) return value.trim().split(":").length === 2 ? raceSeconds(value) : null;
+  const thousandths = decimal(value, 3);
+  return thousandths === null || thousandths > 100000000 ? null : Math.round(thousandths * 60 / 1000);
+}
+
+function paceSeconds(value) {
+  const text = value.trim();
+  if (!/^\d{1,8}:[0-5]\d$/.test(text)) return null;
+  const [minutes, seconds] = text.split(":").map(Number);
+  return minutes * 60 + seconds;
+}
+
+function startSeconds(value) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 3600 + minute * 60;
+}
+
+function clock(seconds) {
+  const minute = Math.floor(seconds / 60);
+  const days = Math.floor(minute / 1440);
+  const time = pad(Math.floor(minute / 60) % 24) + ":" + pad(minute % 60);
+  return days ? time + " (+" + days + " ngày)" : time;
+}
+
+function readConfig(race, settings) {
+  const errors = {};
+  const target = raceSeconds(race.target);
+  const meters = decimal(race.distance, 3);
+  const losses = race.losses.map(lossSeconds);
+  const loss = losses.reduce((sum, time) => sum + time, 0);
+  const capacity = race.capacity.trim() ? raceSeconds(race.capacity) : null;
+  const tempText = settings.temperature.trim();
+  const temperature = tempText ? Number(tempText.replace(",", ".")) : null;
+  const start = startSeconds(settings.start);
+
+  if (!target) errors.target = "Nhập target lớn hơn 0 theo giờ:phút:giây hoặc phút:giây.";
+  if (!meters || meters > 999000) errors.distance = "Nhập cự ly từ 0,001 đến 999 km, tối đa ba chữ số thập phân.";
+  losses.forEach((seconds, index) => {
+    if (seconds === null) errors[["water", "hill", "crowd"][index]] = "Thời gian hao hụt phải dùng phút hoặc phút:giây.";
+  });
+  if (race.capacity.trim() && !capacity) errors.capacity = "Sức hiện tại phải là một thời gian lớn hơn 0.";
+  if (tempText && (!/^-?\d+(?:[.,]\d{1,2})?$/.test(tempText) || !Number.isFinite(temperature))) {
+    errors.temperature = "Nhập nhiệt độ dạng số hoặc để trống.";
+  }
+  if (!Object.keys(errors).length && target <= loss) errors.target = "Target phải lớn hơn tổng thời gian hao hụt.";
+  if (!Object.keys(errors).length && (target - loss) * 1000 < meters) {
+    errors.target = "Target quá ngắn để tính pace theo cự ly đã nhập.";
+  }
+  if (Object.keys(errors).length) return { errors };
+
+  const moving = target - loss;
+  const racePace = target * 1000 / meters;
+  const lossPace = loss * 1000 / meters;
+  const movingPace = Math.floor(moving * 1000 / meters);
+  return { target, meters, losses, loss, capacity, temperature, start, moving, racePace, lossPace, movingPace };
+}
+
+function recommend(config) {
+  const { target, capacity, temperature } = config;
+  if (!capacity) return { mode: "positive", text: "Gợi ý Positive Split. Nhập sức hiện tại để có gợi ý theo thể lực." };
+  const difference = target - capacity;
+  const percent = Math.abs(difference) / target * 100;
+  const label = numberFormat.format(Math.round(percent * 10) / 10) + "%";
+  if (difference < 0) return { mode: "positive", caution: true, text: "Target nhanh hơn mức sức hiện tại " + label + ". Nếu vẫn dùng target này, công cụ mẫu gợi ý Positive Split." };
+  if (difference * 40 < target) return { mode: "positive", caution: true, text: "Target sát sức, dư địa " + label + ". Gợi ý Positive Split." };
+  const base = "Dư địa " + label + ". Gợi ý Negative Split.";
+  if (temperature === null) return { mode: "negative", text: base + " Kiểm tra nhiệt độ và điều kiện đường chạy trước khi chọn." };
+  if (temperature > 18) return { mode: "negative", caution: true, text: base + " Dự báo trên 18 °C, cân nhắc Even nếu nửa sau nóng hơn." };
+  return { mode: "negative", text: base + " Bắt đầu thận trọng rồi tăng tốc dần." };
+}
+
+function defaults(preset, mode, config) {
+  const ends = PRESETS[preset].anchors[mode].map(value => value * 1000)
+    .filter(value => value < config.meters).concat(config.meters);
+  return ends.map((end, index) => {
+    const last = index === ends.length - 1;
+    const offset = PACING[mode]?.offsets[last ? PACING[mode].offsets.length - 1 : index] ?? 0;
+    const pace = Math.max(1, config.movingPace + offset);
+    const meters = end - (ends[index - 1] ?? 0);
+    return { length: km(meters), pace: minutes(pace) };
+  });
+}
+
+function segmentNotes(mode, length) {
+  return Array.from({ length }, (_, index) => {
+    if (mode === "even") {
+      if (index === 0) return "Vào nhịp hoặc bám pacer";
+      return index === length - 1 ? "Giữ nhịp về đích" : "Giữ pace, điều chỉnh theo dốc";
+    }
+    const notes = PACING[mode].notes;
+    return notes[index === length - 1 ? notes.length - 1 : index];
+  });
+}
+
+function calculatePlan(rows, config, mode) {
+  const lengths = rows.map((row, index) => index === rows.length - 1 ? null : decimal(row.length, 3));
+  const paces = rows.map(row => paceSeconds(row.pace));
+  const invalidLengths = lengths.map((length, index) => index < lengths.length - 1 && !length);
+  const invalidPaces = paces.map(pace => !pace);
+  const remaining = config.meters - lengths.reduce((sum, length) => sum + length, 0);
+  lengths[lengths.length - 1] = invalidLengths.some(Boolean) ? null : remaining;
+  const result = { invalidLengths, invalidPaces, lengths, paces };
+  if (invalidLengths.some(Boolean)) return { ...result, error: "Mỗi đoạn cần cự ly dương, tối đa ba chữ số thập phân." };
+  if (remaining <= 0) return { ...result, error: "Tổng các đoạn đã nhập phải nhỏ hơn cự ly để đoạn cuối còn quãng chạy." };
+  if (invalidPaces.some(Boolean)) return { ...result, error: "Nhập pace lớn hơn 0 theo dạng phút:giây, ví dụ 5:30." };
+
+  const notes = segmentNotes(mode, rows.length);
+  let end = 0;
+  let elapsed = 0;
+  const splits = rows.map((row, index) => {
+    const meters = lengths[index];
+    const pace = paces[index];
+    const start = end;
+    const time = meters * pace;
+    end += meters;
+    elapsed += time;
+    const eta = config.start === null ? null : clock(config.start + elapsed / 1000 + config.loss * end / config.meters);
+    const overCapacity = config.capacity !== null && pace * config.meters < config.capacity * 1000;
+    return { start, end, meters, pace, time, elapsed, eta, note: notes[index], overCapacity };
+  });
+  const finish = elapsed + config.loss * 1000;
+  return { ...result, splits, elapsed, finish, gap: finish - config.target * 1000, average: Math.floor(finish / config.meters) };
+}
+
+function balance(rows, config, mode) {
+  const result = calculatePlan(rows, config, mode);
+  if (result.error || result.gap <= 0) return { rows };
+  const firstAdjustable = mode === "even" || rows.length < 2 ? 0 : 1;
+  const adjustable = result.splits.slice(firstAdjustable);
+  const meters = adjustable.reduce((sum, row) => sum + row.meters, 0);
+  const shift = Math.ceil(result.gap / meters);
+  if (adjustable.some(split => split.pace <= shift)) return { error: "Không thể cân với pace hợp lệ. Thử sửa pace khởi động, giảm hao hụt hoặc đổi target." };
+  return {
+    rows: rows.map((row, index) => index < firstAdjustable ? row : { ...row, pace: minutes(result.paces[index] - shift) }),
+    shift,
+  };
+}
+</script>
+  <script>
+"use strict";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = id => document.getElementById(id);
+  const storageKey = "race-pace-hcmc-v1";
+  const offlineDocument = "<!doctype html>\n" + document.documentElement.outerHTML;
+  const raceButtons = {};
+  const strategyButtons = {};
+  let storageWorks = true;
+  let activeRows = null;
+  let activeMode = null;
+  let seed = null;
+  let renderedRows = null;
+  let cells = [];
+  let config = null;
+  let actionMessage = "";
+  let actionError = false;
+
+  const state = {
+    preset: "fm",
+    temperature: "27",
+    start: "04:30",
+    races: Object.fromEntries(Object.entries(PRESETS).map(([key, preset]) => [
+      key, { target: preset.target, distance: preset.distance, losses: [...preset.losses], capacity: "", mode: null, plans: {} },
+    ])),
+  };
+
+  function restore() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey));
+      if (!stored || typeof stored !== "object") return;
+      if (Object.hasOwn(PRESETS, stored.preset)) state.preset = stored.preset;
+      for (const key of ["temperature", "start"]) {
+        if (typeof stored[key] === "string") state[key] = stored[key];
+      }
+      for (const [key, race] of Object.entries(state.races)) {
+        const saved = stored.races?.[key];
+        if (!saved || typeof saved !== "object") continue;
+        for (const field of ["target", "distance", "capacity"]) {
+          if (typeof saved[field] === "string") race[field] = saved[field];
+        }
+        if (Array.isArray(saved.losses) && saved.losses.length === 3 && saved.losses.every(value => typeof value === "string")) {
+          race.losses = saved.losses;
+        }
+        if (Object.hasOwn(STRATEGIES, saved.mode)) race.mode = saved.mode;
+        for (const mode of Object.keys(STRATEGIES)) {
+          const plan = saved.plans?.[mode];
+          if (typeof plan?.seed !== "string" || !Array.isArray(plan.rows) || !plan.rows.length) continue;
+          if (plan.rows.length > PRESETS[key].anchors[mode].length + 1) continue;
+          if (plan.rows.every(row => typeof row?.length === "string" && typeof row?.pace === "string")) race.plans[mode] = plan;
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) storageWorks = false;
+    }
+  }
+
+  function save() {
+    if (storageWorks) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+      } catch {
+        storageWorks = false;
+      }
+    }
+    $("storage-status").textContent = storageWorks ? "Lưu trên trình duyệt" : "Lưu trong phiên này";
+  }
+
+  function currentRace() {
+    return state.races[state.preset];
+  }
+
+  function addButton(parent, title, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = title;
+    button.addEventListener("click", onClick);
+    $(parent).append(button);
+    return button;
+  }
+
+  function populate() {
+    const race = currentRace();
+    for (const input of $("settings").elements) {
+      const { field, loss, global } = input.dataset;
+      if (field) input.value = race[field];
+      if (loss !== undefined) input.value = race.losses[loss];
+      if (global) input.value = state[global];
+    }
+  }
+
+  function text(id, value) {
+    $(id).textContent = value;
+  }
+
+  function showMessage(id, message) {
+    const slot = $(id);
+    slot.textContent = message ?? "";
+    slot.hidden = !message;
+  }
+
+  function updateInput(input) {
+    const { field, loss, global } = input.dataset;
+    if (field) currentRace()[field] = input.value;
+    if (loss !== undefined) currentRace().losses[loss] = input.value;
+    if (global) state[global] = input.value;
+    actionMessage = "";
+    $("clipboard-status").textContent = "";
+    save();
+    render();
+  }
+
+  function buildRows(rows) {
+    renderedRows = rows;
+    $("segments").replaceChildren();
+    cells = rows.map((row, index) => {
+      const line = $("segments").insertRow();
+      const columns = Array.from({ length: 7 }, () => line.insertCell());
+      const last = index === rows.length - 1;
+      function edit(column, property, title) {
+        const input = document.createElement("input");
+        input.value = row[property];
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.inputMode = property === "length" ? "decimal" : "text";
+        input.setAttribute("aria-label", title + " đoạn " + (index + 1));
+        input.addEventListener("input", () => {
+          row[property] = input.value;
+          currentRace().plans[activeMode] = { seed, rows };
+          actionMessage = "";
+          $("clipboard-status").textContent = "";
+          save();
+          render();
+        });
+        column.append(input);
+        return input;
+      }
+      const length = last ? null : edit(columns[1], "length", "Km");
+      const pace = edit(columns[2], "pace", "Pace");
+      return { columns, length, pace };
+    });
+  }
+
+  function renderMetrics() {
+    if (config.errors) {
+      for (const id of ["hero-pace", "race-pace", "loss-pace", "moving-pace"]) text(id, "—");
+      for (const id of ["hero-meta", "race-formula", "loss-formula", "moving-formula"]) text(id, "");
+      return;
+    }
+    text("hero-pace", minutes(config.movingPace));
+    text("hero-meta", PRESETS[state.preset].name + " · " + km(config.meters) + " km · Target " + duration(config.target));
+    text("race-pace", minutes(config.racePace) + "/km");
+    text("loss-pace", numberFormat.format(Math.round(config.lossPace * 10) / 10) + " s/km");
+    text("moving-pace", minutes(config.movingPace) + "/km");
+    text("race-formula", duration(config.target) + " ÷ " + km(config.meters) + " km");
+    text("loss-formula", minutes(config.loss) + " ÷ " + km(config.meters) + " km");
+    text("moving-formula", duration(config.moving) + " ÷ " + km(config.meters) + " km");
+  }
+
+  function summary(plan) {
+    if (!plan.splits) return "";
+    const race = PRESETS[state.preset];
+    const start = state.start ? " · Xuất phát " + state.start : "";
+    const conditions = config.temperature === null ? "" : " · " + numberFormat.format(config.temperature) + " °C";
+    return [
+      "KẾ HOẠCH CHẠY ĐUA · " + RACE,
+      race.name + " · " + km(config.meters) + " km dự kiến" + start,
+      "Target về đích: " + duration(config.target),
+      "Pace tính cả hao hụt: " + minutes(config.racePace) + "/km",
+      "Hao hụt: " + minutes(config.loss) + " (nước/sự cố " + minutes(config.losses[0]) + ", dốc " + minutes(config.losses[1]) + ", đường đông " + minutes(config.losses[2]) + ")",
+      "Pace mục tiêu khi chạy: " + minutes(config.movingPace) + "/km",
+      "Sức hiện tại: " + (config.capacity ? duration(config.capacity) : "chưa nhập") + conditions,
+      "Chiến thuật: " + STRATEGIES[activeMode] + " Split",
+      ...plan.splits.map(split => "• " + km(split.start) + "–" + km(split.end) + " km @ " + minutes(split.pace) + "/km" + (split.eta ? " · Qua mốc " + split.eta : "") + " · " + split.note),
+      "Dự kiến về đích: " + duration(plan.finish / 1000) + " (" + compare(plan.gap) + ").",
+    ].join("\n");
+  }
+
+  function compare(gap) {
+    if (gap === 0) return "Khớp target";
+    return (gap > 0 ? "Chậm " : "Dư ") + displayDelta(gap);
+  }
+
+  function renderFinish(plan) {
+    const valid = Boolean(plan.splits);
+    text("finish-time", valid ? duration(plan.finish / 1000) : "—");
+    text("difference", valid ? compare(plan.gap) : "—");
+    $("difference").className = valid ? (plan.gap > 0 ? "late" : "good") : "";
+    text("plan-pace", valid ? minutes(plan.average) + "/km" : "—");
+    text("finish-detail", valid ? "Chạy " + duration(plan.elapsed / 1000) + " + hao hụt " + minutes(config.loss) : "");
+    text("finish-status", valid ? (plan.gap > 0 ? "Kế hoạch vượt thời gian target" : "Trong thời gian target") : "");
+    text("plan-distance", valid ? "Tính trên " + km(config.meters) + " km" : "");
+    $("fit").disabled = !valid;
+    $("reset").disabled = Boolean(config.errors);
+    $("copy").disabled = !valid;
+    $("summary").value = summary(plan);
+  }
+
+  function renderSplits(plan) {
+    const chart = $("profile");
+    chart.replaceChildren();
+    chart.hidden = !plan.splits;
+    if (plan.splits) {
+      for (const split of plan.splits) {
+        const bar = document.createElement("div");
+        const deviation = (config.movingPace - split.pace) / config.movingPace;
+        bar.style.flex = split.meters + " 1 0";
+        bar.style.height = Math.min(100, Math.max(24, 58 + deviation * 420)) + "%";
+        bar.className = split.overCapacity ? "over" : (deviation > 0 ? "fast" : "");
+        bar.title = km(split.start) + "–" + km(split.end) + " km · " + minutes(split.pace) + "/km";
+        chart.append(bar);
+      }
+    }
+    const notes = segmentNotes(activeMode, cells.length);
+    cells.forEach(({ columns, length, pace }, index) => {
+      const split = plan.splits?.[index];
+      if (length) length.setAttribute("aria-invalid", String(Boolean(plan.invalidLengths?.[index])));
+      else columns[1].textContent = plan.lengths?.[index] > 0 ? km(plan.lengths[index]) : "—";
+      pace.setAttribute("aria-invalid", String(Boolean(plan.invalidPaces?.[index])));
+      pace.classList.toggle("over", Boolean(split?.overCapacity));
+      const warning = split?.overCapacity ? "Nhanh hơn pace trung bình theo sức hiện tại. " : "";
+      pace.title = warning.trim();
+      pace.setAttribute("aria-label", "Pace đoạn " + (index + 1) + (warning ? ", nhanh hơn sức hiện tại" : ""));
+      columns[0].textContent = split ? km(split.start) + "–" + km(split.end) : "—";
+      columns[3].textContent = split ? duration(split.time / 1000) : "—";
+      columns[4].textContent = split ? duration(split.elapsed / 1000) : "—";
+      columns[5].textContent = split?.eta ?? "—";
+      columns[6].textContent = warning + notes[index];
+    });
+  }
+
+  function render() {
+    const race = currentRace();
+    config = readConfig(race, state);
+    const suggestion = config.errors ? { mode: "positive", text: "Kiểm tra thông số để tính lại bảng split." } : recommend(config);
+    activeMode = race.mode ?? suggestion.mode;
+    for (const [key, button] of Object.entries(raceButtons)) button.setAttribute("aria-pressed", String(key === state.preset));
+    for (const [key, button] of Object.entries(strategyButtons)) {
+      button.setAttribute("aria-pressed", String(key === activeMode));
+      button.classList.toggle("recommended", !config.errors && key === suggestion.mode);
+      button.title = !config.errors && key === suggestion.mode ? "Chiến thuật được gợi ý" : "";
+    }
+    text("recommendation", suggestion.text);
+    $("recommendation").classList.toggle("caution", Boolean(suggestion.caution));
+
+    for (const input of $("settings").querySelectorAll("input")) {
+      input.setAttribute("aria-invalid", String(Boolean(config.errors?.[input.id])));
+      if (config.errors?.[input.id]) input.setAttribute("aria-errormessage", "settings-error");
+      else input.removeAttribute("aria-errormessage");
+    }
+    showMessage("settings-error", config.errors ? [...new Set(Object.values(config.errors))].join(" ") : "");
+    renderMetrics();
+
+    if (config.errors) {
+      seed = null;
+      activeRows = null;
+      if (cells.length) buildRows([]);
+      renderSplits({});
+      renderFinish({});
+      showMessage("plan-message", "");
+      return;
+    }
+    const nextSeed = [state.preset, activeMode, config.meters, config.target, config.loss].join("/");
+    const saved = race.plans[activeMode];
+    if (saved?.seed === nextSeed) activeRows = saved.rows;
+    else if (nextSeed !== seed || !activeRows) {
+      activeRows = defaults(state.preset, activeMode, config);
+    }
+    seed = nextSeed;
+    if (activeRows !== renderedRows) buildRows(activeRows);
+    const plan = calculatePlan(activeRows, config, activeMode);
+    renderSplits(plan);
+    renderFinish(plan);
+    $("plan-message").classList.toggle("notice", !plan.error && !actionError);
+    showMessage("plan-message", plan.error || actionMessage);
+  }
+
+  restore();
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    raceButtons[key] = addButton("distances", preset.name, () => {
+      state.preset = key;
+      actionMessage = "";
+      text("clipboard-status", "");
+      populate();
+      save();
+      render();
+    });
+  }
+  for (const [key, name] of Object.entries(STRATEGIES)) {
+    strategyButtons[key] = addButton("strategies", name, () => {
+      currentRace().mode = key;
+      actionMessage = "";
+      text("clipboard-status", "");
+      save();
+      render();
+    });
+  }
+
+  $("settings").addEventListener("submit", event => event.preventDefault());
+  $("settings").addEventListener("input", event => updateInput(event.target));
+  $("settings").addEventListener("change", event => {
+    const input = event.target;
+    if (input.dataset.loss !== undefined && input.value.trim()) {
+      const parsed = lossSeconds(input.value);
+      if (parsed !== null) input.value = minutes(parsed);
+    }
+    updateInput(input);
+  });
+
+  $("reset").addEventListener("click", () => {
+    delete currentRace().plans[activeMode];
+    seed = null;
+    actionError = false;
+    actionMessage = "Đã khôi phục split gợi ý.";
+    text("clipboard-status", "");
+    save();
+    render();
+  });
+
+  $("fit").addEventListener("click", () => {
+    const result = balance(activeRows, config, activeMode);
+    actionError = Boolean(result.error);
+    if (result.error) actionMessage = result.error;
+    else if (!result.shift) actionMessage = "Kế hoạch đã trong thời gian target.";
+    else {
+      currentRace().plans[activeMode] = { seed, rows: result.rows };
+      actionMessage = "Đã giảm " + result.shift + " giây/km ở các đoạn có thể cân.";
+      save();
+    }
+    text("clipboard-status", "");
+    render();
+  });
+
+  $("copy").addEventListener("click", async () => {
+    const area = $("summary");
+    try {
+      await navigator.clipboard.writeText(area.value);
+      text("clipboard-status", "Đã sao chép");
+    } catch {
+      area.focus();
+      area.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+      text("clipboard-status", copied ? "Đã sao chép" : "Đã chọn văn bản để bạn sao chép.");
+    }
+  });
+
+  $("download").addEventListener("click", () => {
+    const href = URL.createObjectURL(new Blob([offlineDocument], { type: "text/html;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = "race-pace.html";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(href), 2000);
+  });
+
+  populate();
+  save();
+  render();
+});
+</script>
+
+
+</body></html>
